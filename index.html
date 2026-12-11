@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cinema Technical Monitor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="min-h-screen pb-16 antialiased selection:bg-orange-500 selection:text-white">
+
+  <!-- ===================================== -->
+  <!-- HALAMAN LOGIN                         -->
+  <!-- ===================================== -->
+  <section id="loginScreen" class="min-h-screen w-full flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl surface-card form-elevated overflow-hidden shadow-2xl flex flex-col">
+      <div class="w-full topbar-teal text-white px-5 sm:px-6 py-4 flex flex-col items-center text-center">
+        <img src="./logo.png" alt="Logo Ranger Grand Kota Bintang XXI"
+          class="w-32 h-24 sm:w-36 sm:h-28 object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]" />
+        <h1 class="font-bold text-base sm:text-lg tracking-tight mt-1.5">Technical Show Monitor</h1>
+        <p class="text-xs text-teal-200/80" id="loginTanggal"></p>
+      </div>
+
+      <form id="loginForm" class="w-full p-5 sm:p-6 flex flex-col space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-2">Masuk Sebagai</label>
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#f2f7f7] border border-teal-900/10">
+            <label class="cursor-pointer">
+              <input type="radio" name="login_role" value="user" class="pill-radio-input sr-only" checked onchange="toggleLoginRoleFields()">
+              <div class="pill-radio-label text-center py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 transition">
+                🛠️ Technical
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="login_role" value="leader" class="pill-radio-input sr-only" onchange="toggleLoginRoleFields()">
+              <div class="pill-radio-label text-center py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 transition">
+                👔 Manager
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label id="loginNameLabel" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Technical Piket</label>
+          <input type="text" id="login_nama" placeholder="Contoh: Budi / Shift 1" required
+            class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f292a] placeholder:text-slate-400" />
+        </div>
+
+        <div id="leaderPinBox" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">PIN Akses Manager</label>
+          <input type="password" id="login_pin" placeholder="Masukkan PIN Manager"
+            class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f292a] placeholder:text-slate-400" />
+          <p class="text-[11px] text-slate-500 mt-1">Hanya Manager yang memiliki akses hapus data & cetak laporan.</p>
+        </div>
+
+        <p id="loginErrorMsg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <button type="submit"
+          class="w-full btn-orange font-bold py-3 rounded-2xl text-sm transition">
+          Masuk ke Aplikasi
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================================== -->
+  <!-- APLIKASI UTAMA (SETELAH LOGIN)        -->
+  <!-- ===================================== -->
+  <div id="appShell" class="hidden">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 topbar-teal text-white shadow-lg">
+      <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 text-white font-black flex items-center justify-center shadow-md shadow-orange-950/30 shrink-0">
+            🎬
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="font-bold text-sm sm:text-lg tracking-tight truncate">Technical Show Monitor</h1>
+              <span id="activeUserBadge" class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-teal-100 border border-white/15 truncate max-w-[240px]"></span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-teal-200/80 truncate" id="tanggalHariIni"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" onclick="loadLogs()" title="Refresh data"
+            class="w-9 h-9 rounded-xl bg-[#072324]/90 hover:bg-teal-900 border border-white/15 flex items-center justify-center text-sm transition active:scale-95">
+            🔄
+          </button>
+          <button type="button" onclick="logoutApp()" title="Keluar / Ganti Akun"
+            class="px-2.5 sm:px-3 h-9 rounded-xl bg-[#072324]/90 hover:bg-rose-900/80 border border-white/15 text-xs font-semibold text-teal-100 hover:text-white transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-5 sm:pt-6 space-y-6">
+
+      <!-- MANAGER DASHBOARD -->
+      <section id="leaderPanel" class="hidden space-y-4">
+        <!-- Kop khusus saat cetak / simpan PDF -->
+        <div id="printReportHeader" class="hidden print-only mb-4 pb-3 border-b-2 border-slate-800">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Laporan Harian Monitoring Teknis Studio</p>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Grand Kota Bintang XXI — Technical Show Monitor</h2>
+              <p id="printMetaInfo" class="text-xs text-slate-700 mt-1"></p>
+            </div>
+            <div class="text-right text-xs text-slate-700">
+              <p id="printGeneratedAt" class="font-semibold"></p>
+              <p id="printPrintedBy" class="mt-0.5"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-gradient-to-br from-[#082728] to-[#0d3b3c] text-white border border-teal-800 p-3.5 sm:p-4 shadow-md">
+            <div class="flex items-center justify-between text-xs text-teal-200/80">
+              <span>Total Cek</span>
+              <span class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center">📋</span>
+            </div>
+            <p id="kpiTotal" class="text-2xl font-extrabold text-white mt-1.5">0</p>
+            <p class="text-[11px] text-teal-200/70 mt-0.5">Semua pengecekan hari ini</p>
+          </div>
+
+          <div class="rounded-2xl surface-card p-3.5 sm:p-4">
+            <div class="flex items-center justify-between text-xs text-emerald-700 font-semibold">
+              <span>Kondisi Bagus</span>
+              <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">✓</span>
+            </div>
+            <p id="kpiBagus" class="text-2xl font-extrabold text-emerald-600 mt-1.5">0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Studio normal</p>
+          </div>
+
+          <div class="rounded-2xl surface-card p-3.5 sm:p-4">
+            <div class="flex items-center justify-between text-xs text-rose-700 font-semibold">
+              <span>Kondisi Buruk</span>
+              <span class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">✕</span>
+            </div>
+            <p id="kpiBuruk" class="text-2xl font-extrabold text-rose-600 mt-1.5">0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Perlu perhatian</p>
+          </div>
+
+          <div class="rounded-2xl surface-card p-3.5 sm:p-4">
+            <div class="flex items-center justify-between text-xs text-orange-700 font-semibold">
+              <span>Suhu Luar Target</span>
+              <span class="w-6 h-6 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">🌡️</span>
+            </div>
+            <p id="kpiSuhu" class="text-2xl font-extrabold text-orange-600 mt-1.5">0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Di luar range okupansi</p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl surface-card p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="no-print grid grid-cols-1 xs:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select id="filterStudio" onchange="renderLogs()"
+              class="field-input rounded-xl px-3 py-2 text-xs font-semibold text-[#0f292a] w-full sm:w-auto">
+              <option value="ALL">🎬 Semua Studio (1–4)</option>
+              <option value="Studio 1">Studio 1 (196 seat)</option>
+              <option value="Studio 2">Studio 2 (196 seat)</option>
+              <option value="Studio 3">Studio 3 (180 seat)</option>
+              <option value="Studio 4">Studio 4 (180 seat)</option>
+            </select>
+
+            <select id="filterKondisi" onchange="renderLogs()"
+              class="field-input rounded-xl px-3 py-2 text-xs font-semibold text-[#0f292a] w-full sm:w-auto">
+              <option value="ALL">⚡ Semua Kondisi</option>
+              <option value="BAD">✕ Hanya Kendala</option>
+              <option value="TEMP_ALERT">🌡️ Suhu Luar Target</option>
+              <option value="POSTER_NO">🖼️ Poster Belum Sesuai</option>
+            </select>
+
+            <button type="button" onclick="printDailyReportPdf()"
+              class="btn-orange px-4 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 w-full sm:w-auto">
+              <span>🖨️</span>
+              <span>Cetak / Simpan PDF</span>
+            </button>
+          </div>
+          <span id="leaderFilterInfo" class="text-xs text-slate-500 font-medium"></span>
+        </div>
+      </section>
+
+      <!-- FORM INPUT TECHNICAL -->
+      <form id="monitorForm" class="max-w-3xl mx-auto rounded-3xl surface-card form-elevated p-4 sm:p-7 space-y-5">
+        <div class="flex items-start sm:items-center justify-between gap-2 border-b border-slate-200/90 pb-4">
+          <div>
+            <h2 class="font-bold text-base sm:text-lg text-[#0d3b3c]">Input Pengecekan Show</h2>
+            <p class="text-xs text-slate-500">Cek yang sudah diinput otomatis terkunci per studio & show hari ini</p>
+          </div>
+          <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-orange-500/10 text-orange-600 border border-orange-500/25 shrink-0">
+            Form Cepat
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Studio</label>
+            <select id="nama_studio" required
+              class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f292a]">
+              <option value="Studio 1">Studio 1 (196 seat)</option>
+              <option value="Studio 2">Studio 2 (196 seat)</option>
+              <option value="Studio 3">Studio 3 (180 seat)</option>
+              <option value="Studio 4">Studio 4 (180 seat)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Technical Piket</label>
+            <input type="text" id="petugas_piket" placeholder="Nama technical" required
+              class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f292a] placeholder:text-slate-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Judul Film</label>
+          <input type="text" id="judul_film" placeholder="Masukkan judul film yang sedang tayang" required
+            class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f292a] placeholder:text-slate-400" />
+        </div>
+
+        <!-- Show Ke- -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-2">Show Ke-</label>
+          <div class="grid grid-cols-5 gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-[#f2f7f7] border border-teal-900/10">
+            <label class="cursor-pointer">
+              <input type="radio" name="show_ke" value="1" class="pill-radio-input sr-only" required>
+              <div class="pill-radio-label text-center py-2 rounded-xl text-[11px] sm:text-sm font-semibold text-slate-600 transition">Show 1</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="show_ke" value="2" class="pill-radio-input sr-only">
+              <div class="pill-radio-label text-center py-2 rounded-xl text-[11px] sm:text-sm font-semibold text-slate-600 transition">Show 2</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="show_ke" value="3" class="pill-radio-input sr-only">
+              <div class="pill-radio-label text-center py-2 rounded-xl text-[11px] sm:text-sm font-semibold text-slate-600 transition">Show 3</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="show_ke" value="4" class="pill-radio-input sr-only">
+              <div class="pill-radio-label text-center py-2 rounded-xl text-[11px] sm:text-sm font-semibold text-slate-600 transition">Show 4</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="show_ke" value="5" class="pill-radio-input sr-only">
+              <div class="pill-radio-label text-center py-2 rounded-xl text-[11px] sm:text-sm font-semibold text-slate-600 transition">Show 5</div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Cek Ke- -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label class="block text-xs font-semibold text-slate-700">Pengecekan Ke-</label>
+            <span id="cekStatusInfo" class="text-[11px] font-semibold text-[#0d3b3c]">Pilih Studio & Show</span>
+          </div>
+          <div id="cekOptionsContainer" class="flex flex-wrap gap-2 p-2.5 rounded-2xl bg-[#f2f7f7] border border-teal-900/10"></div>
+        </div>
+
+        <!-- Jumlah Penonton & Suhu AC -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Penonton (Orang)</label>
+            <input type="number" min="0" step="1" id="jumlah_penonton" placeholder="0" required
+              class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f292a] placeholder:text-slate-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Suhu AC Studio (°C)</label>
+            <div class="relative">
+              <input type="number" step="0.1" id="suhu_ac" placeholder="26.0" required
+                class="field-input w-full rounded-xl px-3.5 py-2.5 pr-12 text-sm text-[#0f292a] placeholder:text-slate-400" />
+              <span class="absolute right-3.5 top-2.5 text-xs font-bold text-slate-500">°C</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info Otomatis Okupansi & Target Suhu AC -->
+        <div id="acTargetBox" class="rounded-2xl bg-[#f2f7f7] border border-teal-900/15 p-3.5 space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="occupancyInfo" class="font-bold text-[#0d3b3c]">Okupansi: 0% (0 / 196 seat)</span>
+            <span id="targetTempBadge" class="font-bold px-3 py-0.5 rounded-full bg-[#0d3b3c] text-white">
+              Target Suhu: 26,0°C
+            </span>
+          </div>
+          <p id="tempEvalMessage" class="text-[11px] text-slate-600">
+            Aturan 0% → target suhu AC 26,0°C.
+          </p>
+        </div>
+
+        <!-- Poster & Kondisi -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kesesuaian Poster</label>
+            <select id="poster_sesuai"
+              class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f292a]">
+              <option value="true">✅ Sudah Sesuai</option>
+              <option value="false">⚠️ Belum Sesuai</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kondisi di Dalam Studio</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="kondisi_bagus" value="true" class="kondisi-bagus-input sr-only" checked>
+                <div class="kondisi-bagus-label flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#f7fbfb] border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm transition">
+                  <span>✓</span> Bagus
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="kondisi_bagus" value="false" class="kondisi-buruk-input sr-only">
+                <div class="kondisi-buruk-label flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#f7fbfb] border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm transition">
+                  <span>✕</span> Buruk
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Tambahan (Opsional)</label>
+          <input type="text" id="catatan" placeholder="Contoh: Cek lanjutan setelah penyetelan AC..."
+            class="field-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f292a] placeholder:text-slate-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Foto Penayangan Film (Otomatis Stamp)</label>
+          <label class="group flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-[#0d3b3c]/25 hover:border-orange-500 rounded-2xl cursor-pointer bg-[#f7fbfb] hover:bg-orange-50/50 transition px-3 text-center">
+            <div class="w-11 h-11 rounded-2xl bg-[#0d3b3c] text-white flex items-center justify-center text-xl mb-2 shadow-sm group-hover:bg-orange-500 group-hover:scale-105 transition">
+              📸
+            </div>
+            <span class="text-xs font-bold text-[#0d3b3c]" id="fileLabel">Tap untuk buka kamera atau pilih foto</span>
+            <span class="text-[11px] text-slate-500 mt-0.5">Otomatis dikompres & diberi cap waktu + data cek</span>
+            <input type="file" id="foto_input" accept="image/*" capture="environment" required class="hidden" onchange="previewImage(event)" />
+          </label>
+          <img id="preview" alt="Preview foto input" class="hidden mt-3 w-full h-52 object-cover rounded-2xl border border-slate-200 shadow-sm" />
+        </div>
+
+        <button type="submit" id="btnSubmit"
+          class="w-full btn-orange font-bold py-3.5 rounded-2xl text-sm transition">
+          Simpan Laporan Show
+        </button>
+      </form>
+
+      <!-- REKAPAN TERBAGI PER STUDIO (1 - 4) -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base sm:text-lg text-[#0d3b3c]" id="judulDaftarLog">📋 Rekap Pengecekan Per Studio Hari Ini</h2>
+            <p class="text-xs text-slate-500">Terbagi per Studio 1–4 • Menampilkan urutan Cek #1, #2, #3... & okupansi penonton</p>
+          </div>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-white text-[#0d3b3c] border border-teal-900/15 shadow-sm" id="jumlahTampil">0 cek</span>
+        </div>
+
+        <div id="logList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <p class="text-xs text-slate-500">Memuat data...</p>
+        </div>
+
+        <!-- Blok tanda tangan khusus cetak arsip -->
+        <div id="printSignOff" class="hidden print-only pt-6 mt-6 border-t border-slate-300 text-xs text-slate-700">
+          <div class="flex justify-end">
+            <div class="w-56 text-center space-y-12">
+              <p>Disahkan oleh Manager,</p>
+              <div>
+                <p id="printSignName" class="font-bold text-slate-900 border-t border-slate-600 pt-1">Manager</p>
+                <p class="text-[11px] text-slate-500">Grand Kota Bintang XXI</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Modal Zoom Foto -->
+  <div id="photoModal" onclick="closeModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="max-w-2xl w-full rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 topbar-teal text-white">
+        <span id="modalCaption" class="text-xs font-semibold text-orange-300 truncate">Bukti Foto Studio</span>
+        <button type="button" onclick="closeModal()" class="text-xs px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25">✕ Tutup</button>
+      </div>
+      <img id="modalImg" src="" alt="Bukti Foto Studio" class="w-full max-h-[75vh] object-contain bg-slate-950" />
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Sebelum Simpan -->
+  <div id="submitConfirmModal" onclick="closeSubmitConfirm()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="max-w-lg w-full rounded-3xl surface-card form-elevated overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 topbar-teal text-white flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base">Konfirmasi Sebelum Simpan</h3>
+          <p class="text-[11px] text-teal-200/80">Pastikan data & foto sudah benar sebelum terkunci</p>
+        </div>
+        <button type="button" onclick="closeSubmitConfirm()" class="text-xs px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div class="rounded-2xl bg-[#f7fbfb] border border-teal-900/15 p-3">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-bold text-[#0d3b3c]">📸 Cek Foto Terpilih</span>
+            <span id="confirmPhotoName" class="text-[11px] text-slate-500 truncate max-w-[190px]">-</span>
+          </div>
+          <img id="confirmPhotoImg" src="" alt="Preview foto sebelum simpan"
+            class="w-full h-44 object-cover rounded-xl border border-slate-200 bg-slate-900" />
+        </div>
+
+        <div id="confirmSummaryList" class="rounded-2xl bg-[#f7fbfb] border border-teal-900/15 p-3.5 text-xs space-y-1.5 text-slate-700"></div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="closeSubmitConfirm()"
+            class="w-full py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm transition">
+            ← Kembali Edit
+          </button>
+          <button type="button" id="btnConfirmSave" onclick="executeConfirmedSubmit()"
+            class="w-full btn-orange py-3 rounded-2xl font-bold text-xs sm:text-sm transition">
+            Ya, Simpan Laporan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus Laporan (Khusus Manager) -->
+  <div id="deleteConfirmModal" onclick="closeDeleteConfirm()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="max-w-md w-full rounded-3xl surface-card overflow-hidden shadow-2xl border-t-4 border-rose-600">
+      <div class="px-5 py-3.5 bg-rose-950 text-white flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base">Konfirmasi Hapus Data (Manager)</h3>
+          <p class="text-[11px] text-rose-200/80">Pastikan kesalahan input sudah diketahui Manager</p>
+        </div>
+        <button type="button" onclick="closeDeleteConfirm()" class="text-xs px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4">
+        <div id="deleteTargetSummary" class="rounded-2xl bg-rose-50/70 border border-rose-200 p-3.5 text-xs space-y-1.5 text-slate-700"></div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="closeDeleteConfirm()"
+            class="w-full py-2.5 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm transition">
+            Batal
+          </button>
+          <button type="button" id="btnExecuteDelete" onclick="executeDeleteLog()"
+            class="w-full py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm transition">
+            Ya, Hapus Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Urutan pemuatan modul -->
+  <script src="./config.js"></script>
+  <script src="./ac-rules.js"></script>
+  <script src="./photo-stamp.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

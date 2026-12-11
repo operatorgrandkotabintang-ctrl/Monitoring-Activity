@@ -1,0 +1,214 @@
+/* ==========================================
+   PALET WARNA & GAYA UI: TEAL + PUTIH + ORANYE
+   ========================================== */
+:root {
+  --bg-page: #dde9e9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f7fbfb;
+  --teal-dark: #0d3b3c;
+  --teal-mid: #145355;
+  --teal-darker: #082728;
+  --teal-border: rgba(13, 59, 60, 0.14);
+  --orange-main: #f97316;
+  --orange-light: #ffedd5;
+  --orange-hover: #ea580c;
+  --text-main: #0e2829;
+  --text-muted: #566d6f;
+}
+
+html,
+body {
+  background-color: #dde9e9 !important;
+  background-image:
+    linear-gradient(135deg, rgba(13, 59, 60, 0.14) 0%, transparent 45%),
+    linear-gradient(315deg, rgba(249, 115, 22, 0.14) 0%, transparent 42%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(13, 59, 60, 0.045) 0px,
+      rgba(13, 59, 60, 0.045) 1px,
+      transparent 1px,
+      transparent 22px
+    ) !important;
+  color: var(--text-main);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+.topbar-teal {
+  background: linear-gradient(135deg, var(--teal-darker) 0%, var(--teal-dark) 55%, var(--teal-mid) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--teal-border);
+  box-shadow:
+    0 10px 25px -12px rgba(13, 59, 60, 0.12),
+    0 2px 6px -1px rgba(13, 59, 60, 0.06);
+}
+
+.form-elevated {
+  position: relative;
+  overflow: hidden;
+}
+
+.form-elevated::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--teal-dark), var(--orange-main));
+}
+
+.btn-orange {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 20px -8px rgba(249, 115, 22, 0.55);
+}
+
+.btn-orange:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
+  transform: translateY(-1px);
+}
+
+.btn-orange:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-orange:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.field-input {
+  background-color: var(--bg-subtle);
+  border: 1px solid #cbd5e1;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.field-input:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: var(--teal-dark);
+  box-shadow: 0 0 0 3px rgba(13, 59, 60, 0.12);
+}
+
+.pill-radio-input:checked + .pill-radio-label {
+  background: linear-gradient(135deg, var(--teal-dark), var(--teal-mid));
+  color: #ffffff;
+  border-color: var(--teal-dark);
+  font-weight: 700;
+  box-shadow: 0 4px 10px -3px rgba(13, 59, 60, 0.35);
+}
+
+.pill-radio-input:disabled + .pill-radio-label {
+  background-color: #e2e8f0;
+  color: #94a3b8;
+  border-color: #cbd5e1;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.kondisi-bagus-input:checked + .kondisi-bagus-label {
+  background-color: #ecfdf5;
+  border-color: #10b981;
+  color: #047857;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -4px rgba(16, 185, 129, 0.25);
+}
+
+.kondisi-buruk-input:checked + .kondisi-buruk-label {
+  background-color: #fff1f2;
+  border-color: #f43f5e;
+  color: #be123c;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -4px rgba(244, 63, 94, 0.22);
+}
+
+.cek-card-bad {
+  border-color: #fca5a5;
+  background-color: #fff6f6;
+}
+
+.cek-card-temp-alert {
+  border-color: #fdba74;
+  background-color: #fff8f1;
+}
+
+.cek-card-normal {
+  border-color: #e2e8f0;
+  background-color: var(--bg-subtle);
+}
+
+.cek-card-normal:hover {
+  border-color: rgba(13, 59, 60, 0.28);
+  background-color: #ffffff;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    padding-bottom: 0 !important;
+    overflow: visible !important;
+  }
+
+  .no-print,
+  header,
+  #loginScreen,
+  #monitorForm,
+  #photoModal,
+  #submitConfirmModal,
+  #deleteConfirmModal {
+    display: none !important;
+  }
+
+  #appShell,
+  #leaderPanel,
+  .print-only {
+    display: block !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding-top: 0 !important;
+  }
+
+  #logList {
+    display: block !important;
+  }
+
+  #logList > div {
+    margin-bottom: 12px !important;
+    break-inside: avoid;
+  }
+
+  #logList img {
+    width: 60px !important;
+    height: 60px !important;
+  }
+
+  .surface-card,
+  .cek-card-normal,
+  .cek-card-bad,
+  .cek-card-temp-alert {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+}
